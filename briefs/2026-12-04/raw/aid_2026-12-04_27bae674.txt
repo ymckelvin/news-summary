@@ -1,0 +1,41 @@
+VisionPsy2: Pushing the Sub-1B Frontier for On-Device VLMs
+Today, Tether AI Research is proud to announce VisionPsy2, the next generation of our lightweight, on-device multimodal model family.
+Until now, running vision-language models on edge devices meant choosing between poor quality or poor performance. Small models struggle with basic tasks and even 2B–4B parameter models overheat mobile chips, drain battery life, and introduce unacceptable multi-second response delays. VisionPsy2 solves these problems.
+VisionPsy2 introduces two state-of-the-art models engineered specifically for edge execution: our flagship VisionPsy2-850M and our newly compressed, ultra-compact VisionPsy2-490M. Built upon an extensively enhanced post-training and failure-analysis pipeline, coupled with principled geometric depth and vocabulary pruning, these models set a new standard for intelligence per parameter.
+Key Highlights
+- VisionPsy2-850M punches far above its weight: Our flagship model VisionPsy2-850M averages 69.30 across 26 multimodal benchmarks¹, the highest score of any VLM below 4B parameters we evaluated. It outperforms models up to 5.3× its size, including Qwen3.5-2B (2.4x), LFM3-VL-2B (2.3x), LFM2.5-VL-3B (3.7x), Ministral-3-3B (4.5x) and Gemma4-E4B (5.3×), and performs on par with InternVL3.5-4B at 5.6× fewer parameters.
+- The most capable VLM you can run on a phone: VisionPsy2-850M answers in under 4 seconds using 1.2 GB of memory on a Galaxy S26+², while every model of comparable accuracy is 1.8–3.9x slower and needs 1.5–3.9x more memory. VisionPsy2-490M keeps 88% of its performance while answering 23% faster (2.9 s) with 36% less memory (0.8 GB).
+- Pruned to 490M, still ahead of its 0.8B source: Using depth, MLP width and vocabulary pruning, followed by distillation-based recovery, we cut 44% of Qwen3.5-0.8B's parameters, and the resulting VisionPsy2-490M still scores higher than the original (60.98 vs 59.70). It outperforms every competing VLM up to 1.1B we evaluated, as well as models up to 7x its size.
+- Both models lead their weight class by a significant margin: VisionPsy2-850M and VisionPsy2-490M each score more than 9 points above the next-best VLM of similar size.
+- A generational leap, now multi-image and multi-turn: At a similar size as our previous VisionPsy-Nano-460M, VisionPsy2-490M scores 9 points higher on average, and VisionPsy2-850M extends the gain to more than 17 points. Both models are new to the VisionPsy family in reasoning across multiple images and holding aligned, multi-turn conversations, with VisionPsy2-850M scoring higher on alignment than Qwen3.5-4B, a model 5.5x its size³.
+- Built for real on-device tasks: VisionPsy2-850M reads documents, charts and text in images on par with 2B models (95.6 on DocVQA, 81.2 on ChartQA), follows detailed instructions better than most models up to 4B (58.4 on MM-IFEval), and rarely makes up objects that aren’t there (88.1 on POPE).
+- Open and runs everywhere, from phone to server: Both models are released under Apache 2.0 with open weights in safetensors and GGUF for research and educational purposes. They run out of the box in Transformers and vLLM on servers, and in llama.cpp and the QVAC SDK on device.
+Copyright Complaints
+We will take appropriate actions in response to notice of copyright infringement. If you believe your work has been used or copied in a manner that infringes upon your intellectual property rights, please email data-apps@tether.io identifying and describing both the copyrighted work and alleged infringing content to file a notice of infringement.
+Broader Vision
+Building on VisionPsy2, Tether Data, S.A. de C.V. (“Tether AI Research”, “we”, “our”) is working toward a basic principle: visual intelligence should live where the images are, right on the user’s own device.
+Camera feeds, screenshots, documents and IDs represent some of our most sensitive data. VisionPsy2 shows that a sub-1B model can process this information locally, without sending a single image to the cloud. We view VisionPsy as the perception layer of local AI:
+- Physical Hardware: Enabling phones, wearables, and robots to interpret the world in real time, where privacy, latency and low power consumption are non-negotiable.
+- Autonomous Agents: Giving local agents the ability to read screens, navigate user interfaces, and take action on the user’s behalf.
+Figure 1: Model size vs. overall score across 26 vision-language benchmarks. VisionPsy2 establishes an aggressive new Pareto frontier, expanding the green shaded envelope over prior architectures up to 4B.
+Figure 2: Average score over 26 multimodal benchmarks. Every larger model shown scores below VisionPsy2-850M.
+Where VisionPsy2 Leads: Core Capability Areas
+To provide a granular, rigorous evaluation of real-world multimodal capabilities, we structured our expanded evaluation suite into four core domains spanning 26 standardized benchmarks: (1) Document Understanding & OCR, (2) Visual Perception, (3) Reasoning & Knowledge, and (4) Instruction Following & Reliability. All benchmarks are evaluated identically using our unified VLMEvalKit pipeline with Qwen3.6-27B serving as the judge for open-ended questions.
+Table 1: Normalized capability scores (0–100 scale) across core domains. VisionPsy2-850M even outperforms Qwen3.5-2B, the larger 2B tier of the base model family we post-trained in Document Understanding & OCR, Visual Perception, and Instruction Following & Reliability. MME Perception and MME Cognition are averaged into a single MME score when computing the overall average
+For the exhaustive, benchmark-by-benchmark breakdown across all 26 public benchmarks, see our model cards at qvac/VisionPsy2-850M and qvac/VisionPsy2-490M.
+Figure 3: Performance breakdown for the ultra-compact VisionPsy2-490M against the ~0.45B–0.5B edge cohort.
+In-Depth Strengths Analysis
+A rigorous inspection of our 26-benchmark evaluation suite reveals several distinct technical advantages that explain why VisionPsy2 performs so effectively relative to its parameter scale:
+1. Document Understanding & Dense OCR: Cloud-Level Fidelity on Device
+Small models historically crumble when presented with dense document scans, complex receipts, technical charts, and arbitrary infographics. VisionPsy2-850M scores a remarkable 77.78 capability average in Document Understanding & OCR, outscoring every model below 4B parameters. Key results include:
+· DocVQA (95.55%): DocVQA reaches 95.55% accuracy, nearly matching Qwen3.5-2B (95.83%) and beating InternVL3.5-2B (91.94%).
+· ChartQA (81.20%): ChartQA scores 81.20%, surpassing Qwen3.5-2B (79.84%), MiniCPM-V-4.7 (75.88%), and InternVL3.5-1B (79.00%).
+· OmniDocBench (70.80%): On OmniDocBench, a grueling full-page layout and table extraction test, VisionPsy2-850M scores 70.80%, outstripping Qwen3.5-2B (66.20%), InternVL3.5-4B (67.50%), and AndesVL-4B (62.00%).
+· OCRBench (87.50%): OCRBench reaches 87.50% (and OCRBench_v2 scores 49.43%), establishing reliable reading of low-contrast, rotated, and skewed text.
+2. Scientific Reasoning & Knowledge Grounding
+Visual reasoning requires integrating external world knowledge with tight spatial and diagrammatic grounding. VisionPsy2-850M registers an unprecedented 63.55 capability score in Reasoning & Knowledge, dramatically outpacing its 0.8B–1B peers:
+· ScienceQA (88.89%): Reaches 88.89% on ScienceQA, demolishing Qwen3.5-0.8B (73.38%), InternVL3.5-1B (83.74%), and FastVLM-0.5B (84.68%).
+· MathVista (68.70%): Scores 68.70% on MathVista, outpacing 2B+ models including LFM2.5-VL-3B (67.50%), InternVL3.5-2B (63.20%), and Ministral-3-3B (62.10%).
+· AI2D Diagram Reasoning (79.27%): Reaches 79.27% on AI2D science diagram reasoning, exceeding Qwen3.5-0.8B (66.71%) by +12.56 points.
+3. Visual Perception & Fine-Grained Object Grounding
+Compact VLMs frequently hallucinate object presence or misidentify subtle spatial relations. In Visual Perception (67.49 average), VisionPsy2-850M leads Qwen3.5-2B (66.33), MiniCPM-V-4.7-1B…（正文已截断）
