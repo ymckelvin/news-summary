@@ -1,0 +1,20 @@
+Today we’re launching Devin in AWS Transform. If you’re modernizing an application in the AWS Transform console, you can now start a Devin session right from the job chat.
+It’s the same Devin you already use: it works on its own machine, runs tests, and opens pull requests in your repository. Devin reads the transformation report and the updated code to suggest what to tackle next. When a pull request is ready, you review the test results and ask for changes in the same job.
+A .NET migration in practice
+Say AWS Transform has moved a .NET application from Windows to Linux. The Linux build can pass every existing unit test without telling you whether users can sign in. Devin proposes a plan in the job chat. Once you approve it, Devin makes the changes on its own branches and runs end-to-end tests.
+Devin opens pull requests against the transformed branch. Each one appears as a review task in AWS Transform with the diff, CI status, test results, and screenshots or recordings of the app. If you request changes, the same Devin session updates the pull request. You merge in your source control system and authorize deployment separately.
+The Worklog keeps a record of review decisions and CI results.
+You can also ask for things outside the plan. In this job, Devin drew an architecture diagram from the AWS CDK stacks it had written.
+Where Devin runs
+The orchestrator runs in a container on Amazon Bedrock AgentCore Runtime in your AWS account and connects AWS Transform to the Devin API. Devin edits code and runs tests on its own cloud machine, using only the repositories you connect.
+Devin can test sign-in code on that machine. To verify a live Amazon Cognito sign-in, it needs a staging environment you provide. Until then, Devin marks that flow as unverified.
+- Infrastructure approval. Your administrator reviews the CloudFormation change set before it creates the orchestrator.
+- Scoped access. The installation creates two IAM roles under your permissions boundary: one for the orchestrator and one for AWS Transform to invoke it. Neither gives Devin AWS credentials.
+- No long-lived AWS keys. Devin-assisted installations use OIDC federation for AWS access, and AWS Secrets Manager stores the Devin API key.
+Get started
+To set up Devin in AWS Transform, you need:
+- An AWS account enabled for AWS Transform custom agents
+- A Devin subscription with your target repositories connected
+- A subscription to Devin for AWS Transform in AWS Marketplace
+Standard AWS charges apply for the infrastructure in your account.
+Follow the getting started guide to install the orchestrator and run your first job.
