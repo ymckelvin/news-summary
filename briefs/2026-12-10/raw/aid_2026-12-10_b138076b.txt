@@ -1,0 +1,56 @@
+QVAC TranscribePsy2: More Accurate Multilingual Speech Recognition, from Phone to GPU
+Today, Tether AI Research is releasing TranscribePsy2, the second generation of our open speech recognition family. It comes in two sizes: TranscribePsy2-0.6B, which covers 25 European languages and is more accurate than NVIDIA's Parakeet-TDT-0.6B-v3 on every test set of the Open ASR Leaderboard, and TranscribePsy2-250M-EU-sub, a 254M model for eight languages that makes a quarter fewer errors than the first generation at the same size. Both run on phones, laptops and workstations as GGUF (0.6B, 250M-EU-sub) with qvac-fabric-speech.cpp, and on GPUs in PyTorch or TensorRT through fast-gpu-asr.
+Key Highlights
+- Two models, one family. TranscribePsy2-0.6B covers 25 European languages; TranscribePsy2-250M-EU-sub covers the 8 languages of Multilingual LibriSpeech at 254M parameters. Both run on phones, laptops and workstations as GGUF, and on GPUs through NVIDIA NeMo or TensorRT (fast-gpu-asr).
+- TranscribePsy2-0.6B beats Parakeet-TDT-0.6B-v3 on all 25 Open ASR Leaderboard test sets, with 19% fewer errors in English and 17% fewer in the multilingual track, and makes 20% fewer errors on average across the 24 languages of Common Voice test sets, at the same size and speed.
+- TranscribePsy2-250M-EU-sub beats the previous generation on all 25 test sets, with 27% fewer errors in English and 25% fewer in the multilingual track, at the same size.
+- Both models set new points on the Open ASR Leaderboard's Pareto frontiers for accuracy vs speed and accuracy vs model size: TranscribePsy2-0.6B in both the English and the multilingual tracks, and TranscribePsy2-250M-EU-sub in the multilingual track.
+- Fast on GPUs. With fast-gpu-asr, TranscribePsy2-0.6B runs 2.5 to 3.3 times faster than in NVIDIA NeMo on the same GPU, and TranscribePsy2-250M-EU-sub runs at over 17,000 times real time in English on one NVIDIA H100 GPU.
+- Open weights, released as PyTorch (NeMo) checkpoints, a sample TensorRT build and GGUF builds from 16-bit to 4-bit under Apache 2.0. These models are intended to support researchers and for educational purposes.
+Copyright Complaints
+We will take appropriate actions in response to notice of copyright infringement. If you believe your work has been used or copied in a manner that infringes upon your intellectual property rights, please email data-apps@tether.io identifying and describing both the copyrighted work and alleged infringing content to file a notice of infringement.
+Introducing TranscribePsy2
+Tether Data, S.A. de C.V. (Tether AI Research, we, us, our) presents TranscribePsy2 in two models:
+- TranscribePsy2-0.6B (627M parameters) covers the same 25 European languages as Parakeet-TDT-0.6B-v3: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. It transcribes verbatim by default and has an optional clean mode for edited transcripts.
+- TranscribePsy2-250M-EU-sub (254M parameters) covers the eight languages of Multilingual LibriSpeech: Dutch, English, French, German, Italian, Polish, Portuguese and Spanish. It is the second generation of TranscribePsy-250M-EU-sub, at the same size.
+Results
+Leaderboard comparisons in this blog were prepared and internally reviewed against the Open ASR Leaderboard as of 2 December 2026, and do not reflect later models or leaderboard changes. Every number below is measured with the Open ASR Leaderboard protocol and text normalizer.
+TranscribePsy2-0.6B against Parakeet-TDT-0.6B-v3
+TranscribePsy2-0.6B is better on all 25 Open ASR Leaderboard test sets, with 19% fewer errors in English and 17% fewer in the multilingual track.
+Figure 1. TranscribePsy2-0.6B against Parakeet-TDT-0.6B-v3 on all 25 Open ASR Leaderboard test sets. Lower is better.
+On Common Voice 25.0, a multilingual benchmark of 24 languages, it makes 20% fewer errors on average, with the largest gains in Slovenian, Latvian, Bulgarian and Swedish.
+Figure 2. Common Voice 25.0, 24 languages. Lower is better.
+TranscribePsy2-250M-EU-sub against the first generation
+At the same size, TranscribePsy2-250M-EU-sub is better on all 25 test sets, with 27% fewer errors in English and 25% fewer in the multilingual track.
+Figure 3. TranscribePsy2-250M-EU-sub against TranscribePsy-250M-EU-sub on all 25 Open ASR Leaderboard test sets. Lower is better.
+On the Pareto frontier
+Against every open model on the Open ASR Leaderboard, TranscribePsy2 adds new points to the frontiers of accuracy vs speed and accuracy vs model size.
+Figures 4–7. Average word error rate against speed (RTFx) and model size, English and multilingual tracks. Positions are projected from the official leaderboard data; the leaderboard submission is in progress.
+How we built it
+TranscribePsy2-0.6B is fine-tuned from NVIDIA Parakeet-TDT-0.6B-v3. We relabelled the training data with NVIDIA-Nemotron-3.5-Transcribe-30B-A4B and TheStageAI thewhisper-large-v3-turbo, keeping human transcriptions where available. Its optional clean mode builds on the clean-mode module of Fluid Speech Pro by FluidVoice, which we fine-tuned.
+TranscribePsy2-250M-EU-sub starts from the first generation, TranscribePsy-250M-EU-sub, and is distilled from TranscribePsy2-0.6B on its eight languages, with the same relabelled training data.
+Both models are trained on Common Voice 25.0, Multilingual LibriSpeech, LibriSpeech (with LibriSpeech-PC), AMI, VCTK, the National Speech Corpus, VoxPopuli, YODAS2, YODAS-Granary, Libri-Light, Europarl-ASR, FalAR and People's Speech. A full technical report will follow this post.
+Run it anywhere
+On GPUs, in NeMo
+Both models load with NeMo (nemo_toolkit[asr], tested with 2.7.2). Audio must be 16 kHz mono.
+import nemo.collections.asr as nemo_asr
+model = nemo_asr.models.ASRModel.from_pretrained("qvac/TranscribePsy2-250M-EU-sub").eval()
+print(model.transcribe(["audio_en.wav"])[0].text)
+TranscribePsy2-0.6B holds both transcription modes in one checkpoint, so it loads through the
+small transcribepsy2.py script in its repository; download the script first:
+hf download qvac/TranscribePsy2-0.6B transcribepsy2.py --local-dir .
+Clean mode is off by default, and we recommend leaving it off unless you want edited text without repeated words and filler words:
+import transcribepsy2
+model = transcribepsy2.load("qvac/TranscribePsy2-0.6B")                   # verbatim, the default
+clean = transcribepsy2.load("qvac/TranscribePsy2-0.6B", clean_mode=True)  # edited transcripts
+On GPUs, in TensorRT with fast-gpu-asr
+Both models have the same architecture family as Parakeet-TDT-0.6B-v3 and can be exported to fast-gpu-asr for much higher throughput on NVIDIA GPUs.
+One NVIDIA H100, verbatim transcription on every test set. Speed depends on the GPU, the batch size and the software versions. The Pareto figures above show RTFx for the NVIDIA H200 used by the Open ASR Leaderboard; the numbers here are measured on an H100.
+TensorRT engines only run on the GPU they were built on and with the same software versions. Both model repositories include a sample build, but we recommend exporting the NeMo checkpoint on your own GPU. The exporter leaves the clean-mode weights out, so the engine transcribes verbatim.
+On phones and laptops, as GGUF
+The GGUF builds run unchanged in the qvac-fabric-speech.cpp engine on CPUs and GPUs. The 8-bit files match the NeMo checkpoints closely; for the 5-bit and 4-bit files, we keep the most sensitive parts of the model at higher precision.
+Change in average word error rate (absolute) against the NeMo checkpoint, greedy decoding.
+Intended use and limitations
+TranscribePsy2 is intended to support research and education in efficient multilingual speech recognition, such as transcription of meetings, media, dictation and voice interfaces on phones, laptops and GPUs.
+- 25 or 8 European languages. Languages outside the list are not supported.
+- Batch…（正文已截断）
