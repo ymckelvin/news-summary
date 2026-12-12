@@ -1,0 +1,25 @@
+Last month, CISA and the UK’s NCSC issued the same warning: attackers using agentic frameworks like ARTEX aren’t inventing new techniques, they’re running the old ones faster. Swarms of agents try every endpoint, parameter, and credential they find, and move from discovery to exploitation in minutes. Defenders need the same speed.
+Today, we’re launching Devin Red Teaming, an orchestration of agents that test your live systems like an attacker would, powered by frontier cyber models such as Claude Mythos and SWE-2.1 Cyber. Since Red Teaming is built into the Devin platform, it not only provides vetted vulnerabilities, but also ties them back to your codebases and produces ready-to-merge fixes.
+Red Teaming covers your whole attack surface, not just the public part. Give Devin a foothold inside your network, such as an IoT device, a new developer’s laptop, or a bare-metal server, and it tests your internal systems and network boundaries from there.
+While building Red Teaming, we disclosed hundreds of high-severity vulnerabilities to bug bounty and vulnerability disclosure programs, and earned bounties from many of the leading ones.
+Through January 2027, every organization gets one free comprehensive red team test of its attack surface, as part of the $100M+ in free scans we’re giving out to help defenders get ahead of adversaries.
+How Devin Red Teaming works
+Devin Red Teaming tests your live systems the way real attackers would: without an account, with accounts at different privilege levels, and from inside your network. Then it fixes what it finds.
+- Authorize the target. Register the systems you own. Once the Devin team verifies ownership, scans can reach only those hosts. You can also give Devin source code and credentials to use.
+- Map the attack surface. Devin enumerates subdomains, ports, and services, explores each app like an attacker would, and maps every host to the repository behind it.
+- Hunt in parallel. A swarm of agents, built on Agentic MapReduce, splits up the attack surface and tests each part against the live app and, if supplied, its source code, from authorization bypasses to injection and business-logic flaws. With test accounts, Devin also tests as an authenticated attacker at each privilege level. If you run Security Scans, their findings point the swarm at the riskiest parts of your code.
+- Prove every finding. Each finding comes with a video demonstrating the vulnerability, steps to reproduce it yourself, and the files in your codebase it traces back to.
+- Fix it. Your Security Bot triages findings by root cause, severity, and blast radius, and builds a remediation plan with you. Devin opens a pull request for each fix, then retests the live target to confirm the issue is closed.
+- Keep testing. A traditional red team runs once a year. Schedule recurring scans, and Devin retests as you ship new code and your attack surface changes.
+The result is a pentest report your security team can share, a list of validated findings with reproduction steps, and pull requests ready to merge.
+Steerable & Trustable
+When designing Devin Red Teaming, we built in robust security controls to make sure that our agents stay within their boundaries. These include:
+- Deterministic network controls. Agents can only access verified domains, so they can’t go out of scope.
+- Stick to the scope. Agents are instructed to behave the same as a pentester would: do the minimum to verify a vulnerability is in place, and stop once you’ve done so.
+- Behavior Monitoring. We continuously monitor all agents, and automatically pause them if we detect any out-of-scope activity.
+- Target data is never trusted. Devin treats everything from the target as untrusted data and logs suspected injection attempts. Because scope is enforced by the network, even a tricked agent can’t reach unauthorized hosts.
+Part of Devin Security
+Red Teaming joins Security Scans and the Security Bot in Devin Security. Each one covers a different part of defending your organization:
+Get started
+Devin Red Teaming is generally available today. Through January 2027, we’re offering $100M+ in free scans so that every organization can run a full red-team assessment of its attack surface before adversaries do.
+If you’re already a Devin customer, kick off a red team scan. If you’re new to Devin, sign up or contact our team.

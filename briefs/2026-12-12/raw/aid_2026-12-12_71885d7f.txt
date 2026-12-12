@@ -1,0 +1,48 @@
+Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets
+Today we introduce hf-s3ream, a tool that copies data from an AWS S3 bucket into a Hugging Face Storage Bucket. You can start it from a terminal or from a web page. The copy itself runs on HF Jobs, billed by the minute. Many jobs share the work, so the data moves fast from cloud to cloud, and none of it goes through your laptop or your network.
+hf-s3ream is built for large datasets: many terabytes, and hundreds of thousands of files. It is open source, and it is the tool we suggest to partners who bring large datasets from S3.
+To use it from a terminal, install it as an extension of the hf CLI, and start a copy:
+# if you don't have the hf CLI yet (version 2.4 or later):
+curl -LsSf https://hf.co/cli/install.sh | bash
+# add the hf-s3ream extension
+hf extensions install glutamatt/hf-s3ream
+# start the copy
+hf s3ream s3://my-bucket/my/prefix/ hf://buckets/my-org/my-bucket
+You can also start it from your browser: the hf-s3ream Space is the web interface of the tool, on Hugging Face. There is nothing to install. A live graph shows the copy's progress and its cost.
+If you close the terminal or the browser tab, the copy keeps going. To follow it again later, run hf s3ream attach from any terminal, or open the Space again with the same address, which names the copy.
+Before starting, both show you a plan with the estimated time and cost. Then many copy jobs run in parallel, and the tool checks the destination once they're done. These jobs write with Xet, the storage system of the Hub, which uploads only the chunks that the storage does not have yet. So when a part of the copy fails and starts again, or when you run the copy again, the data already stored is not uploaded again. In our largest test, hf-s3ream copied more than 1,000 TiB across 11.7 million files in less than 6 hours, for less than $1 of Jobs per TiB.
+When to use hf-s3ream
+Say your data is in S3 and you want it in a Hugging Face Bucket. Today there are three common ways to move it:
+- Mount the S3 bucket with mount-s3 and run hf sync. This is the usual starting point. It needs no local disk, and since the data goes through the Xet client, only new chunks get uploaded.
+- Use rclone with the Hub's S3-compatible gateway. It doesn't need a local disk either, but it sends every byte.
+- Run a script in a job. This works for a folder of moderate size if you don't want to manage a machine.
+With a mount or with rclone, the data goes through a machine that you run. That is fine for a few hundred gigabytes, but for tens of terabytes it becomes hard work: you must choose the machine, keep it running for hours or days, and watch it, and if something fails, you start the copy again. The network card of this machine also limits the speed.
+For a very large S3 folder, hf-s3ream removes the machine. Each copier is a job with its own path from S3 to the bucket, so more copiers copy more data at the same time. This works until another limit stops it: one very large file, a very large number of small files, or the storage itself.
+Like hf sync, hf-s3ream writes with Xet, the storage system of the Hub. Xet cuts files into chunks, and sends only the chunks that the storage does not have yet. If you run the copy a second time with --skip-existing, it skips the files that are already in the bucket with the same size.
+If hf sync or rclone already works for you, keep it. They are simpler, and hf-s3ream is for the cases where the machine in the middle is the problem.
+Two ways to start the same copy
+You can use hf-s3ream from a terminal, with the CLI, or from your browser, with the Space. Both start the same jobs, with the same plan and the same check at the end, so choose the one you like:
+Both follow the same three steps:
+- The plan. A small test job, the "dry-run", lists the source from the Hugging Face side, which also checks that the jobs can really read it. It finds the AWS region of the bucket, counts the files and the bytes, and proposes a plan: the machine type of the copiers, how the work is cut into parts, how many copiers can run at the same time, a time limit, and the expected time and cost. On a very large bucket, it lists for two minutes only and makes the plan from that part, so the time and cost it shows are a minimum. If the destination bucket does not exist, the tool creates it as a private bucket: the CLI does it after you confirm, and the Space when you click Analyze.
+- The copy. Once you confirm, a single "planner" job starts and runs the whole copy. While it runs, you see the bytes and files copied, the number of copiers, and the cost so far. You can close the terminal or the browser tab: the copy keeps going. You can also stop it at any time, from the CLI, the Space or your Jobs page (see below).
+- The check. When all copiers are done, the planner lists the destination and compares it with the plan: first the number of files and bytes in each part, then the names and sizes where they differ. It does not compare the content of the files, as there is no checksum. You get the result, with the files and bytes copied and the cost. If files are missing, the planner's log names up to ten of them, with the command that copies each incomplete part again, and the Space shows these names too. More details: Verification.
+Your Hugging Face account needs a positive credit balance. Pre-paid credits count, and so do the monthly credits of a PRO, Team or Enterprise plan. A public source needs no AWS key at all, for example the buckets of the AWS Open Data registry.
+The hf-s3ream CLI
+hf s3ream is an extension of the hf command line, and it uses your hf auth login token. It takes the AWS credentials from your environment or from your AWS CLI profile (SSO too), and for a public bucket, you add --no-sign-request.
+hf extensions install glutamatt/hf-s3ream
+hf s3ream s3://my-bucket/my/prefix/ hf://buckets/my-org/my-bucket/some/path
+Each file keeps its path below the source folder: my/prefix/a/b.bin becomes some/path/a/b.bin in the bucket.
+- --dry-run stops after the plan. It copies nothing and creates nothing.
+- During the copy, press d to leave it while it continues. Later, from the same machine or another one, hf s3ream attach <run> follows the copy again until its end. status shows where the copy is and stop stops it, also for a copy that you started in the browser.
+- For scripts and AI agents: --json prints one JSON event per line. --yes starts without a question. --detach returns as soon as the copy has started. --max-cost refuses to start if the cost is higher than your budget.
+- --namespace my-org runs the jobs in an organization, and bills them to it.
+All options and exit codes are in the CLI README.
+The figures of a copy of public NOAA data (30.2 TiB, 756,592 files, 17 min). The names are examples.
+The hf-s3ream Space
+The Space is a static page with no server of its own: your browser talks directly to the Hugging Face API. Sign in with Hugging Face, type the source and the destination, then AWS keys that can read the source. For a public source, switch on Public bucket instead, and the Space sends no keys at all.
+- Analyze shows the plan. If the bucket already exists, the Space also shows whether it is public or private, so check it before you copy private data.
+- Run copy starts the planner, and the Space draws the whole copy on one live graph, with the cost of each job read from your billing.
+- At the end, the Space shows the result of the check, and one more line gives the total: the copier jobs, the billed minutes, the cost, and the cost per TiB copied.
+- Stop copy stops the copy while the tab is open. The address in your browser then names the copy: open it again, even after you close the tab, and the Space shows the copy again, from its start. You can also follow it with hf s3ream attach or on your Jobs page.
+The demo mode of the Space, which replays a copy of 32.9 TiB of public NOAA data. Its costs are not real.
+To stop a copy from anywhere, …（正文已截断）

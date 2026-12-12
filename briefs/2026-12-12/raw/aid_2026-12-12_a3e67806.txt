@@ -1,0 +1,4 @@
+01Globally, the top ask of Anthropic was safer AI. But in lower-income countries, the top ask was better access.
+We asked people what Anthropic should do differently. The responses we received largely fell into two categories: make AI safer, or increase access to it.
+Those who wanted safer AI frequently worried it was outpacing human control or being misused, and often asked Anthropic to develop it more slowly or carefully. Safer AI was the top request in North America, Europe, and East Asia.
+Those favoring broader access often said AI lacked features they needed, ran out too quickly, or cost too much. Better access was the top request in Africa and Latin America. People in sub-Saharan Africa were four times as likely as people in North America to say AI was too expensive.
