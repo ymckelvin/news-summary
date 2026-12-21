@@ -1,0 +1,43 @@
+Adding segmentation and text-free pointing to vLLM for Molmo 3
+📄 Tech Report | 🤗 Models and data | 💻 vLLM plugin
+A few weeks ago we released Molmo 3, an update to the Molmo 2 vision-language model (VLM) that supports many new 3D and grounding tasks. Molmo 3 features a new architectural approach to grounding where the model uses attention-based pointing and segmentation heads to build points and masks.
+I will leave the details of Molmo 3 to the original post and the tech report. Here, I am going to describe my adventure porting Molmo 3 into vLLM, a codebase for optimized LLM and VLM inference. vLLM is a great open-source tool, but it is not set up to accommodate these kinds of modeling changes, so this involved a number of hacks to sneak the components Molmo 3 needs into its model pipeline. I will also discuss my experience coding the project and the more general issue of how code infrastructure affects AI model design.
+The Molmo 3 model
+First, a quick overview of Molmo 3 and how the pointing and segmentation heads work.
+A flow schematic using Molmo 2 as an example.
+Molmo 3 follows a pretty standard VLM approach that combines a language model, a vision transformer (ViT), and a connector, as shown above.
+- The image is processed by the ViT to produce ViT features for each 14x14 image patch.
+- The features are pooled by the connector to build pooled features that cover 28x28 image patches. These pooled features will be given to the language model as visual tokens.
+- Those visual tokens, and the embeddings for the input text, are processed by the language model to build hidden states for each token and predict the next token.
+Pointing and segmentation
+Typical VLMs point by outputting image coordinates in literal text (e.g., generating “x=64.2, y=45.2”). In MolmoPoint we argued that this is an inherently clunky and inefficient approach, and found that using an attention-based pointing head improved performance and learning efficiency. Molmo 3 uses this approach and extends it to support segmentation. The way it works is:
+- Image keys are built for different regions of the image, at three levels of granularity:
+  - patch keys are built for each visual token, representing a 28x28 patch, using the final hidden state of that token;
+  - subpatch keys are built from the ViT features before pooling with the connector, and represent 14x14 regions;
+  - location keys represent 16 regions within each subpatch, each one marking a 3.5x3.5 pixel region, and are built from the ViT features.
+- Grounding tokens are added to the vocabulary. Three for pointing: <|PATCH|>, <|SUBPATCH|>, <|LOCATION|> and one for segmentation: <|MASK|>.
+- When the model gets a pointing token as input, it activates a pointing head that builds a query vector using the token’s final hidden state, and then uses it to score the keys at the corresponding level of granularity through dot-product attention. These heads select the highest-scoring key and return its index, which we call location IDs.
+- The model points in a coarse-to-fine manner by emitting the token sequence <|PATCH|> <|SUBPATCH|> <|LOCATION|>, which progressively selects finer-grained locations at each level of granularity. Post-processing converts these location IDs back into image coordinates.
+- When these grounding tokens are used as input, their location IDs are embedded into their input embeddings by building features based on the location they selected, and then adding those features to the subsequent token’s embedding.
+- The model builds a mask by emitting a <|PATCH|> token to generate a coarse-grained anchor point, and then a <|MASK|> token, which activates a mask head. This head builds patch, subpatch, and location queries, which are scored against the same keys. The scores are summed to produce a segmentation mask. Post-processing rescales this mask to match the original input image’s size.
+There are many additional details, including RoPE embeddings for the query and key vectors to mark relative distance from the last point generated, and special handling for determining when the model should stop or continue pointing, which I will leave to the tech report.
+vLLM
+That’s Molmo 3; now let’s look at the vLLM framework we need to fit it into. vLLM handles a request with this pipeline:
+- pre_process runs the tokenizer and applies the chat template. It produces a sequence of token IDs the model will use as input, with placeholders for the visual tokens.
+- embed_multimodal runs the ViT and connector to build the visual tokens.
+- embed_input_ids embeds the text token IDs and fills in the visual token placeholders with the image embeddings from embed_multimodal to produce a 2D input tensor.
+- forward runs the language model, for both prefilling and decoding steps, using the KV cache to track the keys and values produced by the attention layers. It outputs the last hidden states of the transformer.
+- compute_logits runs a final linear layer to produce the logits from those hidden states.
+- post_process de-tokenizes the generated tokens to get the text output.
+This is fine for most VLMs, but the pointing and segmentation heads, while only adding a few extra parameters, significantly complicate the picture because they add more dependencies between steps. For Molmo 3 the diagram needs to look like this:
+That is a lot of extra arrows. From top to bottom:
+- pre_process now needs to save some key bits of metadata about each image, including the mapping of which ViT patches were pooled to build each visual token, what pixel coordinates each ViT patch corresponds to (together, the location mapping), and the original image size. We need this metadata to decode the location IDs the heads produce back into image coordinates during post_process, and for bookkeeping in forward. pre_process also needs to come up with the location IDs for any grounding tokens in the input message and get them to embed_input_ids so they can be used to embed input grounding tokens.
+- embed_multimodal needs to pass on the ViT features, since they are needed for embedding the location IDs and building the image keys.
+- forward needs to track some grounding state. For example, it needs to remember if the previous generation step was a <|PATCH|> token, and the location ID selected, so it can embed that location ID in the input embeddings. compute_logits needs access to that state as well, since it needs to ensure the grounding tokens are generated in the correct sequence (e.g., <|SUBPATCH|> can only be generated after <|PATCH|>).
+- post_process needs the location mapping and image size to turn the chosen locations into points in image coordinates, and to resize the masks to the original image.
+In a plain PyTorch Module it’s not too hard to accommodate these pieces, since forward builds the logits end-to-end, but vLLM’s more regimented structure makes things more complicated.
+Molmo 3 in vLLM
+To handle this we are going to use various side channels and hacks to get the information where it needs to go. This will become a bit of a mess, so bear with me.
+pre_process
+Input grounding tokens need input location IDs to use for their embeddings, so requests need a way to include them and they need to be sent to the embedding stage. We handle this by sneaking the location IDs into the token sequence itself. The trick is to add some fake tokens to the tokenizer that are never used by the model, but can be used to piggyback extra information into the token sequence. In particular, we add tokens like <|PATCH_591|>, which represents a <|PATCH|> token with a location ID of 591. pre_process adds these tokens to the tokenizer, rewrites the query to use this extended token format, and then lets vLLM pass these extended token IDs into embed_input_ids as normal which can then convert those IDs back into “regular” token IDs and location IDs.
+The location mapping also needs to get passed through to forward. To do this we start by passing it forward to embed_multimodal which, this one time, …（正文已截断）
