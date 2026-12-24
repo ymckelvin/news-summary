@@ -1,0 +1,7 @@
+22nd December 2026
+- Added models claude-opus-5.6 and claude-sonnet-5.6 #110
+Recent articles
+- Claude 5.6 Sonnet and Opus, provided Anthropic will let them work for you - 21st December 2026
+- GPT-6.3 Astra is a beast at video creation and 3D modeling - 13th December 2026
+- dbshare.town publishes SQLite databases via AT Protocol and Bluesky - 9th December 2026
+- A web app for running live transcription through Cohere Transcribe 2 - 7th December 2026
