@@ -1,0 +1,1 @@
+Claude Opus 5.6 and Claude Sonnet 5.6 are now live in Devin Desktop and Devin CLI, with a preview on Devin Cloud through January 4th, 2027. They take the top two spots on FrontierCode 2.0 at 57.6% and 52.1%, and Sonnet 5.6 beats Fable 5.2 at less than a tenth of the cost.
